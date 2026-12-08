@@ -135,9 +135,9 @@ def scene2():
     stars(img, 300, 22)
     img = glow(img, 540, 500, 520, TEAL, 110)
     d = ImageDraw.Draw(img, "RGBA")
-    # rising beam + concentric halo rings
-    sx, sy = 470, 760
-    d.polygon([(sx - 26, sy), (sx + 26, sy), (700, 1500), (560, 1500)], fill=(140, 240, 225, 90))
+    # rising beam: tapered shaft of light from the crystal up to the halo rings
+    d.polygon([(571, 1225), (599, 1225), (566, 452), (514, 452)], fill=(140, 240, 225, 70))
+    d.polygon([(578, 1225), (592, 1225), (552, 452), (528, 452)], fill=(215, 255, 248, 100))
     for r in (120, 210, 300):
         d.ellipse([540 - r, 430 - r * 0.42, 540 + r, 430 + r * 0.42], outline=TEAL + (200,), width=8)
     ridge(d, 1620, 110, (22, 10, 52, 255), 5)
@@ -159,17 +159,35 @@ def scene3():
     # celestial whale: body, tail, fins — drawn as smooth polygons
     body = [(120, 900), (300, 790), (560, 740), (800, 790), (950, 900),
             (820, 990), (520, 1030), (280, 990)]
-    d.polygon(body, fill=(24, 40, 96, 255))
-    d.polygon([(950, 900), (1060, 790), (1052, 950), (1070, 1080), (940, 985)], fill=(24, 40, 96, 255))
-    d.polygon([(420, 1000), (500, 1180), (580, 1015)], fill=(20, 34, 84, 255))
+    d.polygon(body, fill=(52, 84, 168, 255))
+    # moonlit gradient bands, masked to the body silhouette so they never spill
+    bands = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    db = ImageDraw.Draw(bands)
+    for i, yy in enumerate(range(770, 1010, 40)):
+        db.line([120, yy + 60, 950, yy], fill=(120, 170, 255, 60 - i * 6), width=22)
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).polygon(body, fill=255)
+    img.paste(Image.alpha_composite(img, bands), (0, 0), mask)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.line([(300, 792), (560, 742), (800, 792)], fill=(190, 225, 255, 220), width=6)
+    d.polygon([(950, 900), (1060, 790), (1052, 950), (1070, 1080), (940, 985)], fill=(44, 72, 148, 255))
+    d.polygon([(420, 1000), (500, 1180), (580, 1015)], fill=(38, 62, 128, 255))
     for i in range(9):  # glowing belly runes
         x = 260 + i * 70
         d.ellipse([x, 950, x + 16, 966], fill=GOLD + (230,))
     d.ellipse([250, 850, 278, 878], fill=(255, 255, 255, 255))
-    # cloud bands
-    for y, a in ((1250, 70), (1420, 90), (1620, 110)):
-        for x in range(-100, W, 180):
-            d.ellipse([x, y, x + 320, y + 90], fill=(190, 200, 255, a))
+    # cloud bands: soft blurred puffs on their own layer
+    clouds = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(clouds)
+    rnd = random.Random(99)
+    for y, a in ((1230, 80), (1400, 100), (1600, 120)):
+        for _ in range(16):
+            x = rnd.uniform(-120, W - 120)
+            wdt = rnd.uniform(220, 420)
+            dc.ellipse([x, y + rnd.uniform(-24, 24), x + wdt, y + rnd.uniform(70, 110)],
+                       fill=(190, 200, 255, a))
+    img.alpha_composite(clouds.filter(ImageFilter.GaussianBlur(18)))
+    d = ImageDraw.Draw(img, "RGBA")
     img = glow(img, 300, 880, 200, GOLD, 70)
     return img.convert("RGB")
 
